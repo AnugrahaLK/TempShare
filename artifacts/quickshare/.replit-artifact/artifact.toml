@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "QuickShare"
+version = "1.0.0"
+id = "artifacts/quickshare"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 18870
+
+[services.development]
+run = "pnpm --filter @workspace/quickshare run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/quickshare", "run", "build" ]
+publicDir = "artifacts/quickshare/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "18870"
+BASE_PATH = "/"

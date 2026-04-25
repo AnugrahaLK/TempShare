@@ -14,3 +14,109 @@ import * as zod from "zod";
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
 });
+
+/**
+ * @summary Request a presigned upload URL
+ */
+export const RequestUploadUrlBody = zod.object({
+  name: zod.string(),
+  size: zod.number(),
+  contentType: zod.string(),
+});
+
+export const RequestUploadUrlResponse = zod.object({
+  uploadURL: zod.string(),
+  objectPath: zod.string(),
+});
+
+/**
+ * @summary Create a text share
+ */
+
+export const createTextShareBodyExpiryMinutesMin = 5;
+export const createTextShareBodyExpiryMinutesMax = 300;
+
+export const CreateTextShareBody = zod.object({
+  content: zod.string().min(1),
+  expiryMinutes: zod
+    .number()
+    .min(createTextShareBodyExpiryMinutesMin)
+    .max(createTextShareBodyExpiryMinutesMax),
+});
+
+export const CreateTextShareResponse = zod.object({
+  key: zod.string(),
+  expiresAt: zod.coerce.date(),
+});
+
+/**
+ * @summary Create one or more file shares from already-uploaded objects
+ */
+
+export const createFileSharesBodyExpiryMinutesMin = 5;
+export const createFileSharesBodyExpiryMinutesMax = 300;
+
+export const CreateFileSharesBody = zod.object({
+  items: zod
+    .array(
+      zod.object({
+        filename: zod.string(),
+        mimeType: zod.string(),
+        size: zod.number(),
+        objectPath: zod.string(),
+      }),
+    )
+    .min(1),
+  grouping: zod.enum(["grouped", "individual"]),
+  expiryMinutes: zod
+    .number()
+    .min(createFileSharesBodyExpiryMinutesMin)
+    .max(createFileSharesBodyExpiryMinutesMax),
+});
+
+export const CreateFileSharesResponse = zod.object({
+  shares: zod.array(
+    zod.object({
+      key: zod.string(),
+      expiresAt: zod.coerce.date(),
+      filenames: zod.array(zod.string()),
+    }),
+  ),
+});
+
+/**
+ * @summary Look up a share by 6-digit key
+ */
+export const getSharePathKeyRegExp = new RegExp("^[0-9]{6}$");
+
+export const GetShareParams = zod.object({
+  key: zod.coerce.string().regex(getSharePathKeyRegExp),
+});
+
+export const GetShareResponse = zod.object({
+  key: zod.string(),
+  type: zod.enum(["text", "files"]),
+  createdAt: zod.coerce.date(),
+  expiresAt: zod.coerce.date(),
+  text: zod.string().nullish(),
+  files: zod.array(
+    zod.object({
+      id: zod.string(),
+      filename: zod.string(),
+      mimeType: zod.string(),
+      size: zod.number(),
+      downloadPath: zod.string(),
+    }),
+  ),
+});
+
+/**
+ * @summary Get aggregate stats about active shares (no contents revealed)
+ */
+export const GetShareStatsResponse = zod.object({
+  activeShares: zod.number(),
+  activeFiles: zod.number(),
+  totalBytes: zod.number(),
+  textShares: zod.number(),
+  fileShares: zod.number(),
+});

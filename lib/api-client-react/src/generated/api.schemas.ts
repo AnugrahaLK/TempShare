@@ -8,3 +8,100 @@
 export interface HealthStatus {
   status: string;
 }
+
+export interface ErrorResponse {
+  error: string;
+}
+
+export interface UploadUrlRequest {
+  name: string;
+  size: number;
+  contentType: string;
+}
+
+export interface UploadUrlResult {
+  uploadURL: string;
+  objectPath: string;
+}
+
+export interface TextShareInput {
+  /** @minLength 1 */
+  content: string;
+  /**
+   * @minimum 5
+   * @maximum 300
+   */
+  expiryMinutes: number;
+}
+
+export interface CreatedShare {
+  key: string;
+  expiresAt: string;
+}
+
+export interface UploadedFileMeta {
+  filename: string;
+  mimeType: string;
+  size: number;
+  objectPath: string;
+}
+
+export type Grouping = (typeof Grouping)[keyof typeof Grouping];
+
+export const Grouping = {
+  grouped: "grouped",
+  individual: "individual",
+} as const;
+
+export interface FileSharesInput {
+  /** @minItems 1 */
+  items: UploadedFileMeta[];
+  grouping: Grouping;
+  /**
+   * @minimum 5
+   * @maximum 300
+   */
+  expiryMinutes: number;
+}
+
+export interface CreatedFileShareEntry {
+  key: string;
+  expiresAt: string;
+  filenames: string[];
+}
+
+export interface FileSharesResult {
+  shares: CreatedFileShareEntry[];
+}
+
+export interface ShareFile {
+  id: string;
+  filename: string;
+  mimeType: string;
+  size: number;
+  downloadPath: string;
+}
+
+export type ShareKind = (typeof ShareKind)[keyof typeof ShareKind];
+
+export const ShareKind = {
+  text: "text",
+  files: "files",
+} as const;
+
+export interface Share {
+  key: string;
+  type: ShareKind;
+  createdAt: string;
+  expiresAt: string;
+  text?: string | null;
+  files: ShareFile[];
+}
+
+export interface ShareStats {
+  activeShares: number;
+  activeFiles: number;
+  totalBytes: number;
+  textShares: number;
+  fileShares: number;
+}

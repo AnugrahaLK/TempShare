@@ -5,18 +5,32 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
+  MutationFunction,
   QueryFunction,
   QueryKey,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { HealthStatus } from "./api.schemas";
+import type {
+  CreatedShare,
+  ErrorResponse,
+  FileSharesInput,
+  FileSharesResult,
+  HealthStatus,
+  Share,
+  ShareStats,
+  TextShareInput,
+  UploadUrlRequest,
+  UploadUrlResult,
+} from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
-import type { ErrorType } from "../custom-fetch";
+import type { ErrorType, BodyType } from "../custom-fetch";
 
 type AwaitedInput<T> = PromiseLike<T> | T;
 
@@ -92,6 +106,424 @@ export function useHealthCheck<
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getHealthCheckQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Request a presigned upload URL
+ */
+export const getRequestUploadUrlUrl = () => {
+  return `/api/storage/uploads/request-url`;
+};
+
+export const requestUploadUrl = async (
+  uploadUrlRequest: UploadUrlRequest,
+  options?: RequestInit,
+): Promise<UploadUrlResult> => {
+  return customFetch<UploadUrlResult>(getRequestUploadUrlUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(uploadUrlRequest),
+  });
+};
+
+export const getRequestUploadUrlMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof requestUploadUrl>>,
+    TError,
+    { data: BodyType<UploadUrlRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof requestUploadUrl>>,
+  TError,
+  { data: BodyType<UploadUrlRequest> },
+  TContext
+> => {
+  const mutationKey = ["requestUploadUrl"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof requestUploadUrl>>,
+    { data: BodyType<UploadUrlRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return requestUploadUrl(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RequestUploadUrlMutationResult = NonNullable<
+  Awaited<ReturnType<typeof requestUploadUrl>>
+>;
+export type RequestUploadUrlMutationBody = BodyType<UploadUrlRequest>;
+export type RequestUploadUrlMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Request a presigned upload URL
+ */
+export const useRequestUploadUrl = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof requestUploadUrl>>,
+    TError,
+    { data: BodyType<UploadUrlRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof requestUploadUrl>>,
+  TError,
+  { data: BodyType<UploadUrlRequest> },
+  TContext
+> => {
+  return useMutation(getRequestUploadUrlMutationOptions(options));
+};
+
+/**
+ * @summary Create a text share
+ */
+export const getCreateTextShareUrl = () => {
+  return `/api/shares/text`;
+};
+
+export const createTextShare = async (
+  textShareInput: TextShareInput,
+  options?: RequestInit,
+): Promise<CreatedShare> => {
+  return customFetch<CreatedShare>(getCreateTextShareUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(textShareInput),
+  });
+};
+
+export const getCreateTextShareMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createTextShare>>,
+    TError,
+    { data: BodyType<TextShareInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createTextShare>>,
+  TError,
+  { data: BodyType<TextShareInput> },
+  TContext
+> => {
+  const mutationKey = ["createTextShare"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createTextShare>>,
+    { data: BodyType<TextShareInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createTextShare(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateTextShareMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createTextShare>>
+>;
+export type CreateTextShareMutationBody = BodyType<TextShareInput>;
+export type CreateTextShareMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Create a text share
+ */
+export const useCreateTextShare = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createTextShare>>,
+    TError,
+    { data: BodyType<TextShareInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createTextShare>>,
+  TError,
+  { data: BodyType<TextShareInput> },
+  TContext
+> => {
+  return useMutation(getCreateTextShareMutationOptions(options));
+};
+
+/**
+ * @summary Create one or more file shares from already-uploaded objects
+ */
+export const getCreateFileSharesUrl = () => {
+  return `/api/shares/files`;
+};
+
+export const createFileShares = async (
+  fileSharesInput: FileSharesInput,
+  options?: RequestInit,
+): Promise<FileSharesResult> => {
+  return customFetch<FileSharesResult>(getCreateFileSharesUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(fileSharesInput),
+  });
+};
+
+export const getCreateFileSharesMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createFileShares>>,
+    TError,
+    { data: BodyType<FileSharesInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createFileShares>>,
+  TError,
+  { data: BodyType<FileSharesInput> },
+  TContext
+> => {
+  const mutationKey = ["createFileShares"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createFileShares>>,
+    { data: BodyType<FileSharesInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createFileShares(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateFileSharesMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createFileShares>>
+>;
+export type CreateFileSharesMutationBody = BodyType<FileSharesInput>;
+export type CreateFileSharesMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Create one or more file shares from already-uploaded objects
+ */
+export const useCreateFileShares = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createFileShares>>,
+    TError,
+    { data: BodyType<FileSharesInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createFileShares>>,
+  TError,
+  { data: BodyType<FileSharesInput> },
+  TContext
+> => {
+  return useMutation(getCreateFileSharesMutationOptions(options));
+};
+
+/**
+ * @summary Look up a share by 6-digit key
+ */
+export const getGetShareUrl = (key: string) => {
+  return `/api/shares/${key}`;
+};
+
+export const getShare = async (
+  key: string,
+  options?: RequestInit,
+): Promise<Share> => {
+  return customFetch<Share>(getGetShareUrl(key), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetShareQueryKey = (key: string) => {
+  return [`/api/shares/${key}`] as const;
+};
+
+export const getGetShareQueryOptions = <
+  TData = Awaited<ReturnType<typeof getShare>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  key: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getShare>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetShareQueryKey(key);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getShare>>> = ({
+    signal,
+  }) => getShare(key, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!key,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getShare>>, TError, TData> & {
+    queryKey: QueryKey;
+  };
+};
+
+export type GetShareQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getShare>>
+>;
+export type GetShareQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Look up a share by 6-digit key
+ */
+
+export function useGetShare<
+  TData = Awaited<ReturnType<typeof getShare>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  key: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getShare>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetShareQueryOptions(key, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get aggregate stats about active shares (no contents revealed)
+ */
+export const getGetShareStatsUrl = () => {
+  return `/api/shares/stats/recent`;
+};
+
+export const getShareStats = async (
+  options?: RequestInit,
+): Promise<ShareStats> => {
+  return customFetch<ShareStats>(getGetShareStatsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetShareStatsQueryKey = () => {
+  return [`/api/shares/stats/recent`] as const;
+};
+
+export const getGetShareStatsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getShareStats>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getShareStats>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetShareStatsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getShareStats>>> = ({
+    signal,
+  }) => getShareStats({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getShareStats>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetShareStatsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getShareStats>>
+>;
+export type GetShareStatsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get aggregate stats about active shares (no contents revealed)
+ */
+
+export function useGetShareStats<
+  TData = Awaited<ReturnType<typeof getShareStats>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getShareStats>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetShareStatsQueryOptions(options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

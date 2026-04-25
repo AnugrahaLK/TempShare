@@ -10,6 +10,10 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: storage
+    description: Object storage operations
+  - name: shares
+    description: Temporary share operations
 paths:
   /healthz:
     get:
@@ -24,6 +28,103 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /storage/uploads/request-url:
+    post:
+      operationId: requestUploadUrl
+      tags: [storage]
+      summary: Request a presigned upload URL
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UploadUrlRequest"
+      responses:
+        "200":
+          description: Upload URL ready
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadUrlResult"
+
+  /shares/text:
+    post:
+      operationId: createTextShare
+      tags: [shares]
+      summary: Create a text share
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TextShareInput"
+      responses:
+        "200":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatedShare"
+
+  /shares/files:
+    post:
+      operationId: createFileShares
+      tags: [shares]
+      summary: Create one or more file shares from already-uploaded objects
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FileSharesInput"
+      responses:
+        "200":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FileSharesResult"
+
+  /shares/{key}:
+    get:
+      operationId: getShare
+      tags: [shares]
+      summary: Look up a share by 6-digit key
+      parameters:
+        - in: path
+          name: key
+          required: true
+          schema:
+            type: string
+            pattern: "^[0-9]{6}$"
+      responses:
+        "200":
+          description: Share details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Share"
+        "404":
+          description: Not found or expired
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /shares/stats/recent:
+    get:
+      operationId: getShareStats
+      tags: [shares]
+      summary: Get aggregate stats about active shares (no contents revealed)
+      responses:
+        "200":
+          description: Stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShareStats"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +135,199 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    UploadUrlRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        size:
+          type: integer
+        contentType:
+          type: string
+      required:
+        - name
+        - size
+        - contentType
+
+    UploadUrlResult:
+      type: object
+      properties:
+        uploadURL:
+          type: string
+        objectPath:
+          type: string
+      required:
+        - uploadURL
+        - objectPath
+
+    TextShareInput:
+      type: object
+      properties:
+        content:
+          type: string
+          minLength: 1
+        expiryMinutes:
+          type: integer
+          minimum: 5
+          maximum: 300
+      required:
+        - content
+        - expiryMinutes
+
+    CreatedShare:
+      type: object
+      properties:
+        key:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+      required:
+        - key
+        - expiresAt
+
+    UploadedFileMeta:
+      type: object
+      properties:
+        filename:
+          type: string
+        mimeType:
+          type: string
+        size:
+          type: integer
+        objectPath:
+          type: string
+      required:
+        - filename
+        - mimeType
+        - size
+        - objectPath
+
+    Grouping:
+      type: string
+      enum: [grouped, individual]
+
+    FileSharesInput:
+      type: object
+      properties:
+        items:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/UploadedFileMeta"
+        grouping:
+          $ref: "#/components/schemas/Grouping"
+        expiryMinutes:
+          type: integer
+          minimum: 5
+          maximum: 300
+      required:
+        - items
+        - grouping
+        - expiryMinutes
+
+    CreatedFileShareEntry:
+      type: object
+      properties:
+        key:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+        filenames:
+          type: array
+          items:
+            type: string
+      required:
+        - key
+        - expiresAt
+        - filenames
+
+    FileSharesResult:
+      type: object
+      properties:
+        shares:
+          type: array
+          items:
+            $ref: "#/components/schemas/CreatedFileShareEntry"
+      required:
+        - shares
+
+    ShareFile:
+      type: object
+      properties:
+        id:
+          type: string
+        filename:
+          type: string
+        mimeType:
+          type: string
+        size:
+          type: integer
+        downloadPath:
+          type: string
+      required:
+        - id
+        - filename
+        - mimeType
+        - size
+        - downloadPath
+
+    ShareKind:
+      type: string
+      enum: [text, files]
+
+    Share:
+      type: object
+      properties:
+        key:
+          type: string
+        type:
+          $ref: "#/components/schemas/ShareKind"
+        createdAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        text:
+          type: string
+          nullable: true
+        files:
+          type: array
+          items:
+            $ref: "#/components/schemas/ShareFile"
+      required:
+        - key
+        - type
+        - createdAt
+        - expiresAt
+        - files
+
+    ShareStats:
+      type: object
+      properties:
+        activeShares:
+          type: integer
+        activeFiles:
+          type: integer
+        totalBytes:
+          type: integer
+        textShares:
+          type: integer
+        fileShares:
+          type: integer
+      required:
+        - activeShares
+        - activeFiles
+        - totalBytes
+        - textShares
+        - fileShares

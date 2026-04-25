@@ -6,4 +6,18 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from "./createdFileShareEntry";
+export * from "./createdShare";
+export * from "./errorResponse";
+export * from "./fileSharesInput";
+export * from "./fileSharesResult";
+export * from "./grouping";
 export * from "./healthStatus";
+export * from "./share";
+export * from "./shareFile";
+export * from "./shareKind";
+export * from "./shareStats";
+export * from "./textShareInput";
+export * from "./uploadedFileMeta";
+export * from "./uploadUrlRequest";
+export * from "./uploadUrlResult";

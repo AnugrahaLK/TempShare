@@ -25,3 +25,14 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - `pnpm --filter @workspace/api-server run dev` — run API server locally
 
 See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details.
+
+## Artifacts
+
+- **api-server** — Express API server (shares CRUD, object storage upload URL endpoints).
+- **quickshare** — React+Vite web app for no-sign-in temporary file/text sharing. 6-digit access keys, 5min–5hr auto-expiry, grouped or per-file keys, in-browser PDF page picking (`pdf-lib` + `pdfjs-dist`) and audio/video trimming (`@ffmpeg/ffmpeg` loaded from CDN). Light/dark green theme.
+
+## QuickShare Data Model
+
+- `shares` (`key` PK varchar(6), `type` text|files, `text_content`, `created_at`, `expires_at`)
+- `share_files` (`id` uuid, `share_key` FK CASCADE, `filename`, `mime_type`, `size` bigint, `object_path`)
+- Expired shares are swept on every `/api/shares/*` request via `deleteExpiredShares()`.
