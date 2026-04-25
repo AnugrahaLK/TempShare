@@ -1,23 +1,7 @@
-import { useGetShareStats, getGetShareStatsQueryKey } from "@workspace/api-client-react";
 import { Link } from "wouter";
-import { UploadCloud, DownloadCloud, Activity, Zap, FileBox } from "lucide-react";
-
-function formatBytes(bytes: number) {
-  if (bytes === 0) return '0 B';
-  const k = 1024;
-  const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-}
+import { UploadCloud, DownloadCloud, Zap } from "lucide-react";
 
 export function Home() {
-  const { data: stats } = useGetShareStats({
-    query: {
-      queryKey: getGetShareStatsQueryKey(),
-      refetchInterval: 10000,
-    },
-  });
-
   return (
     <div className="flex-1 flex flex-col items-center justify-center p-4 lg:p-8 relative overflow-hidden">
       {/* Decorative background elements */}
@@ -61,33 +45,6 @@ export function Home() {
           </Link>
         </div>
 
-        {stats && (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 pt-12 border-t border-border/50 w-full max-w-3xl">
-            <div className="flex flex-col items-center gap-2">
-              <div className="flex items-center gap-2 text-muted-foreground mb-1">
-                <Activity className="w-4 h-4" />
-                <span className="text-sm font-medium uppercase tracking-wider">Active Shares</span>
-              </div>
-              <span className="text-3xl font-mono font-bold text-foreground">{stats.activeShares}</span>
-            </div>
-            
-            <div className="flex flex-col items-center gap-2">
-              <div className="flex items-center gap-2 text-muted-foreground mb-1">
-                <FileBox className="w-4 h-4" />
-                <span className="text-sm font-medium uppercase tracking-wider">Active Files</span>
-              </div>
-              <span className="text-3xl font-mono font-bold text-foreground">{stats.activeFiles}</span>
-            </div>
-
-            <div className="flex flex-col items-center gap-2">
-              <div className="flex items-center gap-2 text-muted-foreground mb-1">
-                <UploadCloud className="w-4 h-4" />
-                <span className="text-sm font-medium uppercase tracking-wider">Data Flowing</span>
-              </div>
-              <span className="text-3xl font-mono font-bold text-foreground">{formatBytes(stats.totalBytes)}</span>
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );
