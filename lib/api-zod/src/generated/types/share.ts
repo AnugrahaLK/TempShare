@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { EncryptionEnvelope } from "./encryptionEnvelope";
 import type { ShareFile } from "./shareFile";
 import type { ShareKind } from "./shareKind";
 
@@ -13,6 +14,8 @@ export interface Share {
   type: ShareKind;
   createdAt: Date;
   expiresAt: Date;
-  text?: string | null;
+  /** Base64 ciphertext of text content. Decrypt client-side using `encryption` and the access key. */
+  encText?: string | null;
+  encryption?: EncryptionEnvelope | null;
   files: ShareFile[];
 }

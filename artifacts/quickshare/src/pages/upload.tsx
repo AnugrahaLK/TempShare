@@ -18,6 +18,11 @@ import {
   useCreateFileShares,
   type Grouping,
 } from "@workspace/api-client-react";
+import {
+  encryptForKey,
+  encryptTextForKey,
+  generateAccessKey,
+} from "@/lib/crypto";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Slider } from "@/components/ui/slider";
@@ -127,6 +132,27 @@ export function UploadPage() {
     }
   };
 
+  const submitTextWithRetry = async (
+    text: string,
+    minutes: number,
+    attempt = 0,
+  ): Promise<{ key: string; expiresAt: string }> => {
+    const key = generateAccessKey();
+    const { encText, envelope } = await encryptTextForKey(text, key);
+    try {
+      const res = await createTextShare.mutateAsync({
+        data: { key, encText, encryption: envelope, expiryMinutes: minutes },
+      });
+      return { key: res.key, expiresAt: res.expiresAt };
+    } catch (err: unknown) {
+      const status = (err as { response?: { status?: number } })?.response?.status;
+      if (status === 409 && attempt < 5) {
+        return submitTextWithRetry(text, minutes, attempt + 1);
+      }
+      throw err;
+    }
+  };
+
   const handleTextSubmit = async () => {
     if (!textContent.trim()) {
       toast.error("Type something to share first");
@@ -134,16 +160,43 @@ export function UploadPage() {
     }
     setIsUploading(true);
     try {
-      const res = await createTextShare.mutateAsync({
-        data: { content: textContent, expiryMinutes },
-      });
-      setResult({ type: "text", key: res.key, expiresAt: res.expiresAt });
-      toast.success("Text share ready");
+      const out = await submitTextWithRetry(textContent, expiryMinutes);
+      setResult({ type: "text", key: out.key, expiresAt: out.expiresAt });
+      toast.success("Encrypted text share ready");
     } catch (err) {
       console.error(err);
       toast.error("Failed to create text share");
     } finally {
       setIsUploading(false);
+    }
+  };
+
+  const submitFilesWithRetry = async (
+    groups: {
+      key: string;
+      items: {
+        filename: string;
+        mimeType: string;
+        size: number;
+        objectPath: string;
+        encryption: { wrappedKey: string; salt: string; keyIv: string; contentIv: string };
+      }[];
+    }[],
+    minutes: number,
+    attempt = 0,
+  ): Promise<{ key: string; expiresAt: string; filenames: string[] }[]> => {
+    try {
+      const res = await createFileShares.mutateAsync({
+        data: { shares: groups, expiryMinutes: minutes },
+      });
+      return res.shares;
+    } catch (err: unknown) {
+      const status = (err as { response?: { status?: number } })?.response?.status;
+      if (status === 409 && attempt < 5) {
+        const reKeyed = groups.map((g) => ({ ...g, key: generateAccessKey() }));
+        return submitFilesWithRetry(reKeyed, minutes, attempt + 1);
+      }
+      throw err;
     }
   };
 
@@ -154,38 +207,81 @@ export function UploadPage() {
     }
     setIsUploading(true);
     setProgress({});
+
     const uploadedItems: {
       filename: string;
       mimeType: string;
       size: number;
       objectPath: string;
+      encryption: { wrappedKey: string; salt: string; keyIv: string; contentIv: string };
+      accessKey: string;
     }[] = [];
 
     try {
+      const groupAccessKey = grouping === "grouped" ? generateAccessKey() : null;
+
       for (let i = 0; i < files.length; i++) {
         const file = files[i]!;
         const contentType = file.type || "application/octet-stream";
-        setProgress((p) => ({ ...p, [i]: 5 }));
+        setProgress((p) => ({ ...p, [i]: 2 }));
+
+        const accessKey = groupAccessKey ?? generateAccessKey();
+        const buf = await file.arrayBuffer();
+        const { ciphertext, envelope } = await encryptForKey(buf, accessKey);
+        setProgress((p) => ({ ...p, [i]: 8 }));
+
         const { uploadURL, objectPath } = await requestUploadUrl.mutateAsync({
-          data: { name: file.name, size: file.size, contentType },
+          data: {
+            name: `${file.name}.enc`,
+            size: ciphertext.byteLength,
+            contentType: "application/octet-stream",
+          },
         });
-        await uploadWithProgress(uploadURL, file, contentType, (pct) => {
-          setProgress((p) => ({ ...p, [i]: pct }));
+
+        const blob = new Blob([ciphertext as BlobPart], {
+          type: "application/octet-stream",
+        });
+        await uploadWithProgress(uploadURL, blob, "application/octet-stream", (pct) => {
+          setProgress((p) => ({ ...p, [i]: 8 + Math.round(pct * 0.92) }));
         });
         setProgress((p) => ({ ...p, [i]: 100 }));
+
         uploadedItems.push({
           filename: file.name,
           mimeType: contentType,
           size: file.size,
           objectPath,
+          encryption: envelope,
+          accessKey,
         });
       }
 
-      const res = await createFileShares.mutateAsync({
-        data: { items: uploadedItems, grouping, expiryMinutes },
-      });
-      setResult({ type: "files", shares: res.shares });
-      toast.success("Share keys ready");
+      const groups: {
+        key: string;
+        items: {
+          filename: string;
+          mimeType: string;
+          size: number;
+          objectPath: string;
+          encryption: { wrappedKey: string; salt: string; keyIv: string; contentIv: string };
+        }[];
+      }[] = [];
+
+      if (grouping === "grouped") {
+        groups.push({
+          key: groupAccessKey!,
+          items: uploadedItems.map(({ accessKey: _ak, ...rest }) => rest),
+        });
+      } else {
+        for (const it of uploadedItems) {
+          const { accessKey, ...rest } = it;
+          groups.push({ key: accessKey, items: [rest] });
+        }
+      }
+
+      const created = await submitFilesWithRetry(groups, expiryMinutes);
+      setResult({ type: "files", shares: created });
+      toast.success("Encrypted share keys ready");
     } catch (err) {
       console.error(err);
       toast.error("Upload failed — please try again");
@@ -589,7 +685,7 @@ function KeyCard({
 
 function uploadWithProgress(
   url: string,
-  file: File,
+  body: Blob | File,
   contentType: string,
   onProgress: (pct: number) => void,
 ): Promise<void> {
@@ -607,6 +703,6 @@ function uploadWithProgress(
       else reject(new Error(`Upload failed with status ${xhr.status}`));
     };
     xhr.onerror = () => reject(new Error("Network error during upload"));
-    xhr.send(file);
+    xhr.send(body);
   });
 }

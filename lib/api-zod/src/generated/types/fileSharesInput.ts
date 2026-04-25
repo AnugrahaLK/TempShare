@@ -5,13 +5,11 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import type { Grouping } from "./grouping";
-import type { UploadedFileMeta } from "./uploadedFileMeta";
+import type { FileShareGroup } from "./fileShareGroup";
 
 export interface FileSharesInput {
   /** @minItems 1 */
-  items: UploadedFileMeta[];
-  grouping: Grouping;
+  shares: FileShareGroup[];
   /**
    * @minimum 5
    * @maximum 300

@@ -32,12 +32,40 @@ export const RequestUploadUrlResponse = zod.object({
 /**
  * @summary Create a text share
  */
+export const createTextShareBodyKeyRegExp = new RegExp("^[0-9]{6}$");
 
 export const createTextShareBodyExpiryMinutesMin = 5;
 export const createTextShareBodyExpiryMinutesMax = 300;
 
 export const CreateTextShareBody = zod.object({
-  content: zod.string().min(1),
+  key: zod
+    .string()
+    .regex(createTextShareBodyKeyRegExp)
+    .describe("Client-chosen 6-digit access key. Server checks uniqueness."),
+  encText: zod
+    .string()
+    .min(1)
+    .describe(
+      "Base64 AES-256-GCM ciphertext of the user's text. Server never sees plaintext.",
+    ),
+  encryption: zod
+    .object({
+      wrappedKey: zod
+        .string()
+        .describe(
+          "Base64 ciphertext of the content key, wrapped with PBKDF2(accessKey, salt).",
+        ),
+      salt: zod.string().describe("Base64 PBKDF2 salt (16 bytes recommended)."),
+      keyIv: zod
+        .string()
+        .describe("Base64 AES-GCM IV used to wrap the content key."),
+      contentIv: zod
+        .string()
+        .describe("Base64 AES-GCM IV used to encrypt the payload."),
+    })
+    .describe(
+      "Client-side AES-256-GCM encryption parameters. Server stores these blindly.",
+    ),
   expiryMinutes: zod
     .number()
     .min(createTextShareBodyExpiryMinutesMin)
@@ -52,22 +80,64 @@ export const CreateTextShareResponse = zod.object({
 /**
  * @summary Create one or more file shares from already-uploaded objects
  */
+export const createFileSharesBodySharesItemKeyRegExp = new RegExp("^[0-9]{6}$");
 
 export const createFileSharesBodyExpiryMinutesMin = 5;
 export const createFileSharesBodyExpiryMinutesMax = 300;
 
 export const CreateFileSharesBody = zod.object({
-  items: zod
+  shares: zod
     .array(
-      zod.object({
-        filename: zod.string(),
-        mimeType: zod.string(),
-        size: zod.number(),
-        objectPath: zod.string(),
-      }),
+      zod
+        .object({
+          key: zod
+            .string()
+            .regex(createFileSharesBodySharesItemKeyRegExp)
+            .describe("Client-chosen 6-digit access key for this share."),
+          items: zod
+            .array(
+              zod.object({
+                filename: zod.string(),
+                mimeType: zod.string(),
+                size: zod
+                  .number()
+                  .describe("Original (plaintext) file size for display."),
+                objectPath: zod
+                  .string()
+                  .describe("Storage path of the uploaded ciphertext blob."),
+                encryption: zod
+                  .object({
+                    wrappedKey: zod
+                      .string()
+                      .describe(
+                        "Base64 ciphertext of the content key, wrapped with PBKDF2(accessKey, salt).",
+                      ),
+                    salt: zod
+                      .string()
+                      .describe("Base64 PBKDF2 salt (16 bytes recommended)."),
+                    keyIv: zod
+                      .string()
+                      .describe(
+                        "Base64 AES-GCM IV used to wrap the content key.",
+                      ),
+                    contentIv: zod
+                      .string()
+                      .describe(
+                        "Base64 AES-GCM IV used to encrypt the payload.",
+                      ),
+                  })
+                  .describe(
+                    "Client-side AES-256-GCM encryption parameters. Server stores these blindly.",
+                  ),
+              }),
+            )
+            .min(1),
+        })
+        .describe(
+          "One share record (one access key) holding one or more encrypted files.",
+        ),
     )
     .min(1),
-  grouping: zod.enum(["grouped", "individual"]),
   expiryMinutes: zod
     .number()
     .min(createFileSharesBodyExpiryMinutesMin)
@@ -98,7 +168,31 @@ export const GetShareResponse = zod.object({
   type: zod.enum(["text", "files"]),
   createdAt: zod.coerce.date(),
   expiresAt: zod.coerce.date(),
-  text: zod.string().nullish(),
+  encText: zod
+    .string()
+    .nullish()
+    .describe(
+      "Base64 ciphertext of text content. Decrypt client-side using `encryption` and the access key.",
+    ),
+  encryption: zod
+    .object({
+      wrappedKey: zod
+        .string()
+        .describe(
+          "Base64 ciphertext of the content key, wrapped with PBKDF2(accessKey, salt).",
+        ),
+      salt: zod.string().describe("Base64 PBKDF2 salt (16 bytes recommended)."),
+      keyIv: zod
+        .string()
+        .describe("Base64 AES-GCM IV used to wrap the content key."),
+      contentIv: zod
+        .string()
+        .describe("Base64 AES-GCM IV used to encrypt the payload."),
+    })
+    .describe(
+      "Client-side AES-256-GCM encryption parameters. Server stores these blindly.",
+    )
+    .nullish(),
   files: zod.array(
     zod.object({
       id: zod.string(),
@@ -106,6 +200,26 @@ export const GetShareResponse = zod.object({
       mimeType: zod.string(),
       size: zod.number(),
       downloadPath: zod.string(),
+      encryption: zod
+        .object({
+          wrappedKey: zod
+            .string()
+            .describe(
+              "Base64 ciphertext of the content key, wrapped with PBKDF2(accessKey, salt).",
+            ),
+          salt: zod
+            .string()
+            .describe("Base64 PBKDF2 salt (16 bytes recommended)."),
+          keyIv: zod
+            .string()
+            .describe("Base64 AES-GCM IV used to wrap the content key."),
+          contentIv: zod
+            .string()
+            .describe("Base64 AES-GCM IV used to encrypt the payload."),
+        })
+        .describe(
+          "Client-side AES-256-GCM encryption parameters. Server stores these blindly.",
+        ),
     }),
   ),
 });

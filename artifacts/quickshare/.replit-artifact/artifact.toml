@@ -1,6 +1,6 @@
 kind = "web"
 previewPath = "/"
-title = "QuickShare"
+title = "TempShare"
 version = "1.0.0"
 id = "artifacts/quickshare"
 router = "path"

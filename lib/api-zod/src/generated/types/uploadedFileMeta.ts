@@ -5,10 +5,14 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { EncryptionEnvelope } from "./encryptionEnvelope";
 
 export interface UploadedFileMeta {
   filename: string;
   mimeType: string;
+  /** Original (plaintext) file size for display. */
   size: number;
+  /** Storage path of the uploaded ciphertext blob. */
   objectPath: string;
+  encryption: EncryptionEnvelope;
 }

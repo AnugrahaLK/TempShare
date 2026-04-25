@@ -24,9 +24,32 @@ export interface UploadUrlResult {
   objectPath: string;
 }
 
+/**
+ * Client-side AES-256-GCM encryption parameters. Server stores these blindly.
+ */
+export interface EncryptionEnvelope {
+  /** Base64 ciphertext of the content key, wrapped with PBKDF2(accessKey, salt). */
+  wrappedKey: string;
+  /** Base64 PBKDF2 salt (16 bytes recommended). */
+  salt: string;
+  /** Base64 AES-GCM IV used to wrap the content key. */
+  keyIv: string;
+  /** Base64 AES-GCM IV used to encrypt the payload. */
+  contentIv: string;
+}
+
 export interface TextShareInput {
-  /** @minLength 1 */
-  content: string;
+  /**
+   * Client-chosen 6-digit access key. Server checks uniqueness.
+   * @pattern ^[0-9]{6}$
+   */
+  key: string;
+  /**
+   * Base64 AES-256-GCM ciphertext of the user's text. Server never sees plaintext.
+   * @minLength 1
+   */
+  encText: string;
+  encryption: EncryptionEnvelope;
   /**
    * @minimum 5
    * @maximum 300
@@ -42,8 +65,11 @@ export interface CreatedShare {
 export interface UploadedFileMeta {
   filename: string;
   mimeType: string;
+  /** Original (plaintext) file size for display. */
   size: number;
+  /** Storage path of the uploaded ciphertext blob. */
   objectPath: string;
+  encryption: EncryptionEnvelope;
 }
 
 export type Grouping = (typeof Grouping)[keyof typeof Grouping];
@@ -53,10 +79,22 @@ export const Grouping = {
   individual: "individual",
 } as const;
 
-export interface FileSharesInput {
+/**
+ * One share record (one access key) holding one or more encrypted files.
+ */
+export interface FileShareGroup {
+  /**
+   * Client-chosen 6-digit access key for this share.
+   * @pattern ^[0-9]{6}$
+   */
+  key: string;
   /** @minItems 1 */
   items: UploadedFileMeta[];
-  grouping: Grouping;
+}
+
+export interface FileSharesInput {
+  /** @minItems 1 */
+  shares: FileShareGroup[];
   /**
    * @minimum 5
    * @maximum 300
@@ -80,6 +118,7 @@ export interface ShareFile {
   mimeType: string;
   size: number;
   downloadPath: string;
+  encryption: EncryptionEnvelope;
 }
 
 export type ShareKind = (typeof ShareKind)[keyof typeof ShareKind];
@@ -94,7 +133,9 @@ export interface Share {
   type: ShareKind;
   createdAt: string;
   expiresAt: string;
-  text?: string | null;
+  /** Base64 ciphertext of text content. Decrypt client-side using `encryption` and the access key. */
+  encText?: string | null;
+  encryption?: EncryptionEnvelope | null;
   files: ShareFile[];
 }
 

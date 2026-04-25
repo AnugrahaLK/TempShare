@@ -5,10 +5,20 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { EncryptionEnvelope } from "./encryptionEnvelope";
 
 export interface TextShareInput {
-  /** @minLength 1 */
-  content: string;
+  /**
+   * Client-chosen 6-digit access key. Server checks uniqueness.
+   * @pattern ^[0-9]{6}$
+   */
+  key: string;
+  /**
+   * Base64 AES-256-GCM ciphertext of the user's text. Server never sees plaintext.
+   * @minLength 1
+   */
+  encText: string;
+  encryption: EncryptionEnvelope;
   /**
    * @minimum 5
    * @maximum 300

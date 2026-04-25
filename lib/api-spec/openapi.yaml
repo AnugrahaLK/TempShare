@@ -168,18 +168,49 @@ components:
         - uploadURL
         - objectPath
 
+    EncryptionEnvelope:
+      type: object
+      description: Client-side AES-256-GCM encryption parameters. Server stores these blindly.
+      properties:
+        wrappedKey:
+          type: string
+          description: Base64 ciphertext of the content key, wrapped with PBKDF2(accessKey, salt).
+        salt:
+          type: string
+          description: Base64 PBKDF2 salt (16 bytes recommended).
+        keyIv:
+          type: string
+          description: Base64 AES-GCM IV used to wrap the content key.
+        contentIv:
+          type: string
+          description: Base64 AES-GCM IV used to encrypt the payload.
+      required:
+        - wrappedKey
+        - salt
+        - keyIv
+        - contentIv
+
     TextShareInput:
       type: object
       properties:
-        content:
+        key:
           type: string
+          pattern: "^[0-9]{6}$"
+          description: Client-chosen 6-digit access key. Server checks uniqueness.
+        encText:
+          type: string
+          description: Base64 AES-256-GCM ciphertext of the user's text. Server never sees plaintext.
           minLength: 1
+        encryption:
+          $ref: "#/components/schemas/EncryptionEnvelope"
         expiryMinutes:
           type: integer
           minimum: 5
           maximum: 300
       required:
-        - content
+        - key
+        - encText
+        - encryption
         - expiryMinutes
 
     CreatedShare:
@@ -203,35 +234,54 @@ components:
           type: string
         size:
           type: integer
+          description: Original (plaintext) file size for display.
         objectPath:
           type: string
+          description: Storage path of the uploaded ciphertext blob.
+        encryption:
+          $ref: "#/components/schemas/EncryptionEnvelope"
       required:
         - filename
         - mimeType
         - size
         - objectPath
+        - encryption
 
     Grouping:
       type: string
       enum: [grouped, individual]
 
-    FileSharesInput:
+    FileShareGroup:
       type: object
+      description: One share record (one access key) holding one or more encrypted files.
       properties:
+        key:
+          type: string
+          pattern: "^[0-9]{6}$"
+          description: Client-chosen 6-digit access key for this share.
         items:
           type: array
           minItems: 1
           items:
             $ref: "#/components/schemas/UploadedFileMeta"
-        grouping:
-          $ref: "#/components/schemas/Grouping"
+      required:
+        - key
+        - items
+
+    FileSharesInput:
+      type: object
+      properties:
+        shares:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/FileShareGroup"
         expiryMinutes:
           type: integer
           minimum: 5
           maximum: 300
       required:
-        - items
-        - grouping
+        - shares
         - expiryMinutes
 
     CreatedFileShareEntry:
@@ -274,12 +324,15 @@ components:
           type: integer
         downloadPath:
           type: string
+        encryption:
+          $ref: "#/components/schemas/EncryptionEnvelope"
       required:
         - id
         - filename
         - mimeType
         - size
         - downloadPath
+        - encryption
 
     ShareKind:
       type: string
@@ -298,8 +351,13 @@ components:
         expiresAt:
           type: string
           format: date-time
-        text:
+        encText:
           type: string
+          nullable: true
+          description: Base64 ciphertext of text content. Decrypt client-side using `encryption` and the access key.
+        encryption:
+          allOf:
+            - $ref: "#/components/schemas/EncryptionEnvelope"
           nullable: true
         files:
           type: array

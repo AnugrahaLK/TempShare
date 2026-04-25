@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { EncryptionEnvelope } from "./encryptionEnvelope";
 
 export interface ShareFile {
   id: string;
@@ -12,4 +13,5 @@ export interface ShareFile {
   mimeType: string;
   size: number;
   downloadPath: string;
+  encryption: EncryptionEnvelope;
 }

@@ -10,7 +10,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <div className="bg-primary text-primary-foreground p-2 rounded-xl group-hover:bg-primary-foreground group-hover:text-primary transition-colors">
               <Leaf className="w-5 h-5" />
             </div>
-            <span className="font-bold text-xl tracking-tight">QuickShare</span>
+            <span className="font-bold text-xl tracking-tight">TempShare</span>
           </Link>
         </div>
       </header>

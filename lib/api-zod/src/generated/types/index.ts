@@ -8,7 +8,9 @@
 
 export * from "./createdFileShareEntry";
 export * from "./createdShare";
+export * from "./encryptionEnvelope";
 export * from "./errorResponse";
+export * from "./fileShareGroup";
 export * from "./fileSharesInput";
 export * from "./fileSharesResult";
 export * from "./grouping";
